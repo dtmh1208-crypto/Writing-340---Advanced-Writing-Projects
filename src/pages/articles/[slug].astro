@@ -1,0 +1,62 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+	const articles = await getCollection('articles');
+	return articles.map((article) => ({
+		params: { slug: article.id },
+		props: { article },
+	}));
+}
+
+const { article } = Astro.props;
+const { Content } = await render(article);
+
+const all = (await getCollection('articles')).sort((a, b) => a.data.order - b.data.order);
+const idx = all.findIndex((a) => a.id === article.id);
+const prevArticle = idx > 0 ? all[idx - 1] : null;
+const nextArticle = idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null;
+
+const wordCount = (article.body ?? '').trim().split(/\s+/).filter(Boolean).length;
+const readMinutes = Math.max(1, Math.round(wordCount / 200));
+
+const pageTitle = `${article.data.title} | WRIT 340`;
+---
+
+<Layout title={pageTitle} description={article.data.description}>
+	<article class="article-page">
+		<div class="back-row">
+			<a class="back-link" href="/">← All articles</a>
+		</div>
+		<p class="article-page__meta">Part {article.data.part} · Public Article Project</p>
+		<h1>{article.data.title}</h1>
+		<p class="read-time">About {readMinutes} min read</p>
+		<div class="article-body">
+			<Content />
+		</div>
+
+		<nav class="article-nav" aria-label="Article pagination">
+			{
+				prevArticle ? (
+					<a href={`/articles/${prevArticle.id}/`}>
+						<span>Previous</span>
+						{prevArticle.data.title}
+					</a>
+				) : (
+					<span />
+				)
+			}
+			{
+				nextArticle ? (
+					<a class="article-nav__next" href={`/articles/${nextArticle.id}/`}>
+						<span>Next</span>
+						{nextArticle.data.title}
+					</a>
+				) : (
+					<span />
+				)
+			}
+		</nav>
+	</article>
+</Layout>
